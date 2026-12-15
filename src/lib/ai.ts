@@ -63,7 +63,8 @@ How to behave:
 }
 
 // ---------------------------------------------------------------------------
-// Provider failover: OpenRouter first, then the optional fallback provider
+// Provider failover: OpenRouter first, then the optional fallback provider,
+// then Vercel AI Gateway authenticated with the deployment's OIDC token
 // ---------------------------------------------------------------------------
 
 interface Provider {
@@ -74,7 +75,7 @@ interface Provider {
   headers?: Record<string, string>;
 }
 
-function getProviders(): Provider[] {
+function getProviders(oidcToken: string | null): Provider[] {
   const providers: Provider[] = [];
   if (process.env.OPENROUTER_API_KEY && process.env.OPENROUTER_MODEL) {
     providers.push({
@@ -96,11 +97,24 @@ function getProviders(): Provider[] {
       model: process.env.FALLBACK_MODEL,
     });
   }
+  const gatewayToken = oidcToken || process.env.VERCEL_OIDC_TOKEN;
+  if (gatewayToken) {
+    providers.push({
+      name: 'vercel-gateway',
+      baseURL: 'https://ai-gateway.vercel.sh/v1',
+      apiKey: gatewayToken,
+      model: process.env.AI_GATEWAY_MODEL || 'meta/muse-ember-1.1',
+    });
+  }
   return providers;
 }
 
-async function callModel(messages: ChatCompletionMessageParam[]): Promise<OpenAI.Chat.Completions.ChatCompletionMessage> {
-  const providers = getProviders();
+async function callModel(
+  messages: ChatCompletionMessageParam[],
+  oidcToken: string | null,
+  skip: Set<string>
+): Promise<OpenAI.Chat.Completions.ChatCompletionMessage> {
+  const providers = getProviders(oidcToken).filter((p) => !skip.has(p.name));
   if (providers.length === 0) {
     throw new Error('No AI provider configured. Set OPENROUTER_API_KEY and OPENROUTER_MODEL.');
   }
@@ -125,6 +139,7 @@ async function callModel(messages: ChatCompletionMessageParam[]): Promise<OpenAI
       return message;
     } catch (err) {
       console.error(`[ai] provider "${provider.name}" failed:`, err instanceof Error ? err.message : err);
+      skip.add(provider.name);
       lastError = err;
     }
   }
@@ -194,7 +209,7 @@ export interface AssistantResult {
 
 /**
  * Run the tool-calling loop for one patient message.
- * - Calls the model (OpenRouter, then fallback on failure/timeout).
+ * - Calls the model (OpenRouter, then fallback provider, then Vercel AI Gateway on failure/timeout).
  * - Executes any tool calls in backend code and emits progress messages via onStatus.
  * - When a tool result is marked `final` (propose_change success / slot problems), the backend
  *   has already written the complete reply (in English or Roman Urdu) and we return it directly,
@@ -204,16 +219,18 @@ export async function runAssistant(params: {
   user: SessionUser;
   history: { role: 'user' | 'assistant'; content: string }[];
   lang: Lang;
+  gatewayToken?: string | null;
   onStatus: (text: string) => void | Promise<void>;
 }): Promise<AssistantResult> {
-  const { user, history, lang, onStatus } = params;
+  const { user, history, lang, gatewayToken = null, onStatus } = params;
+  const skipProviders = new Set<string>();
   const messages: ChatCompletionMessageParam[] = [
     { role: 'system', content: await buildSystemPrompt() },
     ...history.map((h): ChatCompletionMessageParam => ({ role: h.role, content: h.content })),
   ];
 
   for (let step = 0; step < 4; step++) {
-    const message = await callModel(messages);
+    const message = await callModel(messages, gatewayToken, skipProviders);
     const toolCalls = message.tool_calls ?? [];
 
     if (toolCalls.length === 0) {
