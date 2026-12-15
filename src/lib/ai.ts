@@ -77,12 +77,15 @@ interface Provider {
 
 function getProviders(oidcToken: string | null): Provider[] {
   const providers: Provider[] = [];
-  if (process.env.OPENROUTER_API_KEY && process.env.OPENROUTER_MODEL) {
+  const clean = (v: string | undefined) => (v ?? '').trim().replace(/^["']|["']$/g, '');
+  const openRouterKey = clean(process.env.OPENROUTER_API_KEY);
+  const openRouterModel = clean(process.env.OPENROUTER_MODEL);
+  if (openRouterKey && openRouterModel) {
     providers.push({
       name: 'openrouter',
-      baseURL: process.env.OPENROUTER_BASE_URL || 'https://openrouter.ai/api/v1',
-      apiKey: process.env.OPENROUTER_API_KEY,
-      model: process.env.OPENROUTER_MODEL,
+      baseURL: clean(process.env.OPENROUTER_BASE_URL) || 'https://openrouter.ai/api/v1',
+      apiKey: openRouterKey,
+      model: openRouterModel,
       headers: {
         'HTTP-Referer': process.env.APP_URL || 'https://shifacare-clinic.vercel.app',
         'X-Title': 'ShifaCare Clinic Assistant',
@@ -93,17 +96,17 @@ function getProviders(oidcToken: string | null): Provider[] {
     providers.push({
       name: 'fallback',
       baseURL: process.env.FALLBACK_BASE_URL || 'https://api.groq.com/openai/v1',
-      apiKey: process.env.FALLBACK_API_KEY,
-      model: process.env.FALLBACK_MODEL,
+      apiKey: clean(process.env.FALLBACK_API_KEY),
+      model: clean(process.env.FALLBACK_MODEL),
     });
   }
-  const gatewayToken = oidcToken || process.env.VERCEL_OIDC_TOKEN;
+  const gatewayToken = clean(oidcToken || process.env.VERCEL_OIDC_TOKEN);
   if (gatewayToken) {
     providers.push({
       name: 'vercel-gateway',
       baseURL: 'https://ai-gateway.vercel.sh/v1',
       apiKey: gatewayToken,
-      model: process.env.AI_GATEWAY_MODEL || 'meta/muse-ember-1.1',
+      model: clean(process.env.AI_GATEWAY_MODEL) || 'meta/muse-ember-1.1',
     });
   }
   return providers;
