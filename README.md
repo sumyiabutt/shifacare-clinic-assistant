@@ -8,7 +8,7 @@ Built for **Infinity Hack 26** (Health Tech) as a 3-hour MVP: Next.js (App Route
 |---|---|
 | **Live app** | `https://YOUR-APP-NAME.vercel.app` _(replace with the real Vercel link)_ |
 | **Demo video** | `https://drive.google.com/YOUR-VIDEO-LINK` _(replace with the Google Drive link, "Anyone with the link")_ |
-| **Repository** | `https://github.com/YOUR-USERNAME/shifacare-clinic-assistant` _(replace with the public repo link)_ |
+| **Repository** | https://github.com/sumyiabutt/shifacare-clinic-assistant |
 | **Team name** | `TEAM NAME` _(replace)_ |
 | **Team members** | `Member 1 (role)` · `Member 2 (role)` · `Member 3 (role)` _(replace)_ |
 
