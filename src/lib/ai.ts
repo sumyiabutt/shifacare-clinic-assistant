@@ -141,7 +141,14 @@ async function callModel(
       if (!message) throw new Error('Empty AI response');
       return message;
     } catch (err) {
-      console.error(`[ai] provider "${provider.name}" failed:`, err instanceof Error ? err.message : err);
+      const e = err as { status?: number; error?: unknown; code?: unknown };
+      console.error(
+        `[ai] provider "${provider.name}" failed:`,
+        err instanceof Error ? err.message : err,
+        `status=${e?.status ?? '-'}`,
+        `code=${String(e?.code ?? '-')}`,
+        `error=${JSON.stringify(e?.error ?? null)?.slice(0, 600) ?? '-'}`
+      );
       skip.add(provider.name);
       lastError = err;
     }
