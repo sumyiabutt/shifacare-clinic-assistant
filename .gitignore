@@ -14,3 +14,6 @@ out/
 *.log
 .DS_Store
 .vercel
+
+# local video build
+video-build/
