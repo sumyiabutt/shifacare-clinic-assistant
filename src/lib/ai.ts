@@ -122,7 +122,7 @@ function getProviders(): Provider[] {
   // Neon AI Gateway is OpenAI-compatible and its base URL/token are injected by the Neon integration.
   const neonGatewayBase = clean(process.env.NEON_AI_GATEWAY_BASE_URL);
   const neonGatewayToken = clean(process.env.NEON_AI_GATEWAY_TOKEN);
-  if (neonGatewayBase && isUsableSecret(neonGatewayToken, 'NEON_AI_GATEWAY_TOKEN')) {
+  if (/^https?:\/\//i.test(neonGatewayBase) && isUsableSecret(neonGatewayToken, 'NEON_AI_GATEWAY_TOKEN')) {
     providers.push({
       name: 'neon-gateway',
       baseURL: `${neonGatewayBase.replace(/\/+$/, '')}/v1`,
