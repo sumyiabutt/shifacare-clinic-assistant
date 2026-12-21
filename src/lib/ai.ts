@@ -13,6 +13,7 @@ import type { Lang } from './lang';
 import { resolveDoctor, listDoctors } from './availability';
 import type { ProposalCard, ToolResult } from './proposals';
 import { lastSlotTime, workingDaysLabel } from './scheduling';
+import { runLocalAssistant } from './localAssistant';
 import { AI_TOOLS, executeTool } from './tools';
 import { coerceDateStr, formatFullDate, formatShortDate } from './time';
 
@@ -64,7 +65,8 @@ How to behave:
 
 // ---------------------------------------------------------------------------
 // Provider failover: OpenRouter first, then the optional fallback provider,
-// then Vercel AI Gateway authenticated with the deployment's OIDC token
+// then Neon AI Gateway (from the Neon integration), then Vercel AI Gateway
+// authenticated with the deployment's OIDC token
 // ---------------------------------------------------------------------------
 
 interface Provider {
@@ -75,32 +77,62 @@ interface Provider {
   headers?: Record<string, string>;
 }
 
-function getProviders(oidcToken: string | null): Provider[] {
+function clean(v: string | undefined): string {
+  return (v ?? '').trim().replace(/^["']|["']$/g, '');
+}
+
+// Deployed env vars sometimes keep the .env.example placeholder text as the value
+// (e.g. FALLBACK_API_KEY=FALLBACK_API_KEY). Treat those as unset so we skip that provider.
+function isUsableSecret(value: string, envName: string): boolean {
+  if (!value) return false;
+  if (value === envName) return false;
+  if (/replace|placeholder|changeme|your[-_ ]?(api|key|model|app)/i.test(value)) return false;
+  if (value.endsWith('...')) return false;
+  return true;
+}
+
+function getProviders(): Provider[] {
   const providers: Provider[] = [];
-  const clean = (v: string | undefined) => (v ?? '').trim().replace(/^["']|["']$/g, '');
+
   const openRouterKey = clean(process.env.OPENROUTER_API_KEY);
   const openRouterModel = clean(process.env.OPENROUTER_MODEL);
-  if (openRouterKey && openRouterModel) {
+  if (isUsableSecret(openRouterKey, 'OPENROUTER_API_KEY') && openRouterModel) {
     providers.push({
       name: 'openrouter',
       baseURL: clean(process.env.OPENROUTER_BASE_URL) || 'https://openrouter.ai/api/v1',
       apiKey: openRouterKey,
       model: openRouterModel,
       headers: {
-        'HTTP-Referer': process.env.APP_URL || 'https://shifacare-clinic.vercel.app',
+        'HTTP-Referer': process.env.APP_URL || 'https://shifacare-clinic-assistant.vercel.app',
         'X-Title': 'ShifaCare Clinic Assistant',
       },
     });
   }
-  if (process.env.FALLBACK_API_KEY && process.env.FALLBACK_MODEL) {
+
+  const fallbackKey = clean(process.env.FALLBACK_API_KEY);
+  const fallbackModel = clean(process.env.FALLBACK_MODEL);
+  if (isUsableSecret(fallbackKey, 'FALLBACK_API_KEY') && fallbackModel) {
     providers.push({
       name: 'fallback',
-      baseURL: process.env.FALLBACK_BASE_URL || 'https://api.groq.com/openai/v1',
-      apiKey: clean(process.env.FALLBACK_API_KEY),
-      model: clean(process.env.FALLBACK_MODEL),
+      baseURL: clean(process.env.FALLBACK_BASE_URL) || 'https://api.groq.com/openai/v1',
+      apiKey: fallbackKey,
+      model: fallbackModel,
     });
   }
-  const gatewayToken = clean(oidcToken || process.env.VERCEL_OIDC_TOKEN);
+
+  // Neon AI Gateway is OpenAI-compatible and its base URL/token are injected by the Neon integration.
+  const neonGatewayBase = clean(process.env.NEON_AI_GATEWAY_BASE_URL);
+  const neonGatewayToken = clean(process.env.NEON_AI_GATEWAY_TOKEN);
+  if (/^https?:\/\//i.test(neonGatewayBase) && isUsableSecret(neonGatewayToken, 'NEON_AI_GATEWAY_TOKEN')) {
+    providers.push({
+      name: 'neon-gateway',
+      baseURL: `${neonGatewayBase.replace(/\/+$/, '')}/v1`,
+      apiKey: neonGatewayToken,
+      model: clean(process.env.NEON_AI_GATEWAY_MODEL) || 'gemini-4-hydrogen',
+    });
+  }
+
+  const gatewayToken = clean(process.env.VERCEL_OIDC_TOKEN);
   if (gatewayToken) {
     providers.push({
       name: 'vercel-gateway',
@@ -114,10 +146,9 @@ function getProviders(oidcToken: string | null): Provider[] {
 
 async function callModel(
   messages: ChatCompletionMessageParam[],
-  oidcToken: string | null,
   skip: Set<string>
 ): Promise<OpenAI.Chat.Completions.ChatCompletionMessage> {
-  const providers = getProviders(oidcToken).filter((p) => !skip.has(p.name));
+  const providers = getProviders().filter((p) => !skip.has(p.name));
   if (providers.length === 0) {
     throw new Error('No AI provider configured. Set OPENROUTER_API_KEY and OPENROUTER_MODEL.');
   }
@@ -219,7 +250,7 @@ export interface AssistantResult {
 
 /**
  * Run the tool-calling loop for one patient message.
- * - Calls the model (OpenRouter, then fallback provider, then Vercel AI Gateway on failure/timeout).
+ * - Calls the model (OpenRouter, then fallback provider, then Neon AI Gateway, then Vercel AI Gateway on failure/timeout).
  * - Executes any tool calls in backend code and emits progress messages via onStatus.
  * - When a tool result is marked `final` (propose_change success / slot problems), the backend
  *   has already written the complete reply (in English or Roman Urdu) and we return it directly,
@@ -229,10 +260,26 @@ export async function runAssistant(params: {
   user: SessionUser;
   history: { role: 'user' | 'assistant'; content: string }[];
   lang: Lang;
-  gatewayToken?: string | null;
   onStatus: (text: string) => void | Promise<void>;
 }): Promise<AssistantResult> {
-  const { user, history, lang, gatewayToken = null, onStatus } = params;
+  try {
+    return await runAiAssistant(params);
+  } catch (err) {
+    // No provider configured, or every provider failed/timed out. The built-in assistant
+    // understands the common booking requests and uses the same backend tools, so the
+    // chat keeps working without an AI key.
+    console.error('[ai] AI provider unavailable — using built-in assistant:', err instanceof Error ? err.message : err);
+    return await runLocalAssistant(params);
+  }
+}
+
+async function runAiAssistant(params: {
+  user: SessionUser;
+  history: { role: 'user' | 'assistant'; content: string }[];
+  lang: Lang;
+  onStatus: (text: string) => void | Promise<void>;
+}): Promise<AssistantResult> {
+  const { user, history, lang, onStatus } = params;
   const skipProviders = new Set<string>();
   const messages: ChatCompletionMessageParam[] = [
     { role: 'system', content: await buildSystemPrompt() },
@@ -240,7 +287,7 @@ export async function runAssistant(params: {
   ];
 
   for (let step = 0; step < 4; step++) {
-    const message = await callModel(messages, gatewayToken, skipProviders);
+    const message = await callModel(messages, skipProviders);
     const toolCalls = message.tool_calls ?? [];
 
     if (toolCalls.length === 0) {

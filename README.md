@@ -6,7 +6,7 @@ Built for **Infinity Hack 26** (Health Tech) as a 3-hour MVP: Next.js (App Route
 
 | | |
 |---|---|
-| **Live app** | `https://YOUR-APP-NAME.vercel.app` _(replace with the real Vercel link)_ |
+| **Live app** | https://shifacare-clinic-assistant.vercel.app |
 | **Demo video** | `https://drive.google.com/YOUR-VIDEO-LINK` _(replace with the Google Drive link, "Anyone with the link")_ |
 | **Repository** | https://github.com/sumyiabutt/shifacare-clinic-assistant |
 | **Team name** | `TEAM NAME` _(replace)_ |
@@ -99,7 +99,7 @@ Key files:
 | `src/app/api/*` | `login`, `logout`, `chat` (NDJSON stream), `confirm`, `cancel`, `my-appointments`, `reception`, `reception/reset`. |
 | `src/components/*` | `LoginForm`, `TopBar`, `PatientApp`, `ProposalCardView`, `ReceptionApp`. |
 | `scripts/seed.ts` | `npm run seed` / `npm run seed:reset`. |
-| `scripts/test-logic.ts` | `npm run test:logic` — 23 pure-logic checks (no DB, no AI). |
+| `scripts/test-logic.ts` | `npm run test:logic` — 25 pure-logic checks (no DB, no AI). |
 
 ### Database tables
 
@@ -162,6 +162,9 @@ Copy `.env.example` to `.env` (locally) or add these in **Vercel → Project →
 | `FALLBACK_BASE_URL` | no | Second OpenAI-compatible provider (e.g. `https://api.groq.com/openai/v1`) |
 | `FALLBACK_API_KEY` | no | Key for the fallback provider (leave blank to disable) |
 | `FALLBACK_MODEL` | no | Model for the fallback provider |
+| `NEON_AI_GATEWAY_BASE_URL` | no | Neon AI Gateway host, injected by the Neon integration; used as a backup AI provider when OpenRouter fails |
+| `NEON_AI_GATEWAY_TOKEN` | no | Neon AI Gateway credential, injected by the Neon integration |
+| `NEON_AI_GATEWAY_MODEL` | no | Model for Neon AI Gateway (defaults to the free `gemini-4-hydrogen`) |
 | `CLINIC_TODAY` | yes | Clinic "today" in Asia/Karachi, `2026-12-15` |
 | `SESSION_SECRET` | yes | Long random string used to sign the session cookie |
 
