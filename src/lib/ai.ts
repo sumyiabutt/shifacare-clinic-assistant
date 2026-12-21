@@ -64,7 +64,8 @@ How to behave:
 
 // ---------------------------------------------------------------------------
 // Provider failover: OpenRouter first, then the optional fallback provider,
-// then Vercel AI Gateway authenticated with the deployment's OIDC token
+// then Neon AI Gateway (from the Neon integration), then Vercel AI Gateway
+// authenticated with the deployment's OIDC token
 // ---------------------------------------------------------------------------
 
 interface Provider {
@@ -85,6 +86,7 @@ function isUsableSecret(value: string, envName: string): boolean {
   if (!value) return false;
   if (value === envName) return false;
   if (/replace|placeholder|changeme|your[-_ ]?(api|key|model|app)/i.test(value)) return false;
+  if (value.endsWith('...')) return false;
   return true;
 }
 
@@ -114,6 +116,18 @@ function getProviders(): Provider[] {
       baseURL: clean(process.env.FALLBACK_BASE_URL) || 'https://api.groq.com/openai/v1',
       apiKey: fallbackKey,
       model: fallbackModel,
+    });
+  }
+
+  // Neon AI Gateway is OpenAI-compatible and its base URL/token are injected by the Neon integration.
+  const neonGatewayBase = clean(process.env.NEON_AI_GATEWAY_BASE_URL);
+  const neonGatewayToken = clean(process.env.NEON_AI_GATEWAY_TOKEN);
+  if (neonGatewayBase && isUsableSecret(neonGatewayToken, 'NEON_AI_GATEWAY_TOKEN')) {
+    providers.push({
+      name: 'neon-gateway',
+      baseURL: `${neonGatewayBase.replace(/\/+$/, '')}/v1`,
+      apiKey: neonGatewayToken,
+      model: clean(process.env.NEON_AI_GATEWAY_MODEL) || 'gemini-4-hydrogen',
     });
   }
 
@@ -235,7 +249,7 @@ export interface AssistantResult {
 
 /**
  * Run the tool-calling loop for one patient message.
- * - Calls the model (OpenRouter, then fallback provider, then Vercel AI Gateway on failure/timeout).
+ * - Calls the model (OpenRouter, then fallback provider, then Neon AI Gateway, then Vercel AI Gateway on failure/timeout).
  * - Executes any tool calls in backend code and emits progress messages via onStatus.
  * - When a tool result is marked `final` (propose_change success / slot problems), the backend
  *   has already written the complete reply (in English or Roman Urdu) and we return it directly,

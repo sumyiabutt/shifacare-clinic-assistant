@@ -162,6 +162,9 @@ Copy `.env.example` to `.env` (locally) or add these in **Vercel → Project →
 | `FALLBACK_BASE_URL` | no | Second OpenAI-compatible provider (e.g. `https://api.groq.com/openai/v1`) |
 | `FALLBACK_API_KEY` | no | Key for the fallback provider (leave blank to disable) |
 | `FALLBACK_MODEL` | no | Model for the fallback provider |
+| `NEON_AI_GATEWAY_BASE_URL` | no | Neon AI Gateway host, injected by the Neon integration; used as a backup AI provider when OpenRouter fails |
+| `NEON_AI_GATEWAY_TOKEN` | no | Neon AI Gateway credential, injected by the Neon integration |
+| `NEON_AI_GATEWAY_MODEL` | no | Model for Neon AI Gateway (defaults to the free `gemini-4-hydrogen`) |
 | `CLINIC_TODAY` | yes | Clinic "today" in Asia/Karachi, `2026-12-15` |
 | `SESSION_SECRET` | yes | Long random string used to sign the session cookie |
 
