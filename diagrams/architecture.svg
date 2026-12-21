@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="560" viewBox="0 0 900 560" role="img" aria-label="ShifaCare Clinic Assistant architecture: Next.js pages, API route handlers, the rules and AI layer, PostgreSQL and AI providers">
+  <defs>
+    <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#94a3b8"/>
+    </marker>
+    <style>
+      .frame{fill:#f8fafc;stroke:#cbd5e1;stroke-width:1.5}
+      .box{fill:#ffffff;stroke:#cbd5e1;stroke-width:1.5}
+      .t{font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;font-size:15px;font-weight:600;fill:#0f2b46}
+      .s{font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;font-size:12.5px;fill:#64748b}
+      .n{font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;font-size:12px;letter-spacing:.08em;fill:#94a3b8}
+      .l{stroke:#94a3b8;stroke-width:1.5;fill:none}
+      .dash{stroke:#94a3b8;stroke-width:1.5;fill:none;stroke-dasharray:4 4}
+    </style>
+  </defs>
+
+  <rect x="20" y="20" width="860" height="520" rx="16" class="frame"/>
+  <text x="46" y="48" class="n">BROWSER · SERVER · DATABASE — ONE NEXT.JS APP</text>
+
+  <rect x="60" y="66" width="780" height="72" rx="10" class="box"/>
+  <text x="84" y="95" class="t">Pages — /login · /patient · /reception · /doctor</text>
+  <text x="84" y="117" class="s">LoginForm · PatientApp + confirmation card · ReceptionApp + change history · doctor schedule</text>
+
+  <line x1="450" y1="138" x2="450" y2="164" class="l" marker-end="url(#b)"/>
+
+  <rect x="60" y="168" width="780" height="86" rx="10" class="box" stroke="#0d9488"/>
+  <text x="84" y="198" class="t">Next.js route handlers — src/app/api/*</text>
+  <text x="84" y="219" class="s">chat (NDJSON stream) · confirm · cancel · my-appointments · reception · reception/reset · login / logout</text>
+  <text x="84" y="239" class="s">every handler checks the session role before it reads or writes</text>
+
+  <line x1="240" y1="254" x2="240" y2="286" class="l" marker-end="url(#b)"/>
+  <text x="252" y="274" class="s">validates + saves</text>
+  <line x1="660" y1="254" x2="660" y2="286" class="l" marker-end="url(#b)"/>
+  <text x="672" y="274" class="s">asks for one tool call</text>
+
+  <rect x="60" y="290" width="360" height="96" rx="10" class="box"/>
+  <text x="84" y="319" class="t">Rules — src/lib</text>
+  <text x="84" y="340" class="s">scheduling · availability · proposals · clinic</text>
+  <text x="84" y="358" class="s">lang pre-checks: emergency, privacy, yes / no</text>
+  <text x="84" y="376" class="s">auth: bcrypt hash + signed httpOnly cookie</text>
+
+  <rect x="480" y="290" width="360" height="96" rx="10" class="box"/>
+  <text x="504" y="319" class="t">AI layer — src/lib/ai.ts</text>
+  <text x="504" y="340" class="s">system prompt + tool-calling loop</text>
+  <text x="504" y="358" class="s">OpenRouter → fallback provider →</text>
+  <text x="504" y="376" class="s">localAssistant.ts (same tools, same rules)</text>
+
+  <path d="M480,338 L426,338" class="dash" marker-end="url(#b)"/>
+  <text x="453" y="330" class="s" text-anchor="middle">tools</text>
+
+  <line x1="240" y1="386" x2="240" y2="410" class="l" marker-end="url(#b)"/>
+  <text x="252" y="404" class="s">pg pool · SQL transactions</text>
+  <line x1="660" y1="386" x2="660" y2="410" class="l" marker-end="url(#b)"/>
+  <text x="672" y="404" class="s">tool calling</text>
+
+  <rect x="60" y="414" width="360" height="86" rx="10" class="box"/>
+  <text x="84" y="444" class="t">PostgreSQL — Neon / Supabase</text>
+  <text x="84" y="465" class="s">users · doctors · appointments</text>
+  <text x="84" y="483" class="s">change_log · chat_messages · pending_proposals</text>
+
+  <rect x="480" y="414" width="360" height="86" rx="10" class="box"/>
+  <text x="504" y="444" class="t">AI providers</text>
+  <text x="504" y="465" class="s">OpenRouter, OpenAI-compatible</text>
+  <text x="504" y="483" class="s">optional fallback · keys only in env vars</text>
+</svg>

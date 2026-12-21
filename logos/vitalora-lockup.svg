@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300" viewBox="0 0 1200 300" role="img" aria-label="Team VITALORA — ShifaCare Clinic Assistant">
+  <g>
+    <rect x="0" y="50" width="200" height="200" rx="60" fill="#14b8a6"/>
+    <rect x="52" y="138" width="96" height="24" rx="6" fill="#042b29"/>
+    <rect x="88" y="102" width="24" height="96" rx="6" fill="#042b29"/>
+    <text x="240" y="158" font-family="Arial, Helvetica, sans-serif" font-size="104" font-weight="800" letter-spacing="8" fill="#042b29">VITALORA</text>
+    <text x="246" y="212" font-family="Arial, Helvetica, sans-serif" font-size="30" fill="#0d9488">ShifaCare Clinic Assistant · BS Computer Science, Lahore</text>
+  </g>
+</svg>
