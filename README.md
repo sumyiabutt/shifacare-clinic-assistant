@@ -7,7 +7,7 @@ Built for **Infinity Hack 26** (Health Tech) as a 3-hour MVP: Next.js (App Route
 | | |
 |---|---|
 | **Live app** | https://shifacare-clinic-assistant.vercel.app |
-| **Demo video** | [`docs/demo.mp4`](docs/demo.mp4) — 3 min 34 s full website walkthrough: login, patient chat (booking, Roman Urdu reschedule, cancellation, safety refusals), reception dashboard + change history, demo reset, doctor view and mobile (Indian English female voice + on-screen English subtitles) · [`docs/demo-urdu.mp4`](docs/demo-urdu.mp4) — earlier Urdu voiceover (2 min 33 s) |
+| **Demo video** | [`docs/demo.mp4`](docs/demo.mp4) — 3 min 31 s full website walkthrough: login, patient chat (booking, Roman Urdu reschedule, cancellation, safety refusals), reception dashboard + change history, demo reset, doctor view and mobile (Indian English female voice + on-screen English subtitles) · [`docs/demo-urdu.mp4`](docs/demo-urdu.mp4) — earlier Urdu voiceover (2 min 33 s) |
 | **Repository** | https://github.com/sumyiabutt/shifacare-clinic-assistant |
 | **Team** | **VITALORA** |
 
