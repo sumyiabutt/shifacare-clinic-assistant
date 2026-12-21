@@ -123,7 +123,6 @@ export async function POST(req: Request) {
           user,
           history,
           lang,
-          gatewayToken: req.headers.get('x-vercel-oidc-token'),
           onStatus: (text) => send({ type: 'status', text }),
         });
         await saveChatMessage(user.id, 'assistant', result.reply);

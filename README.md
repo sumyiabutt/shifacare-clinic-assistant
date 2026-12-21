@@ -6,7 +6,7 @@ Built for **Infinity Hack 26** (Health Tech) as a 3-hour MVP: Next.js (App Route
 
 | | |
 |---|---|
-| **Live app** | `https://YOUR-APP-NAME.vercel.app` _(replace with the real Vercel link)_ |
+| **Live app** | https://shifacare-clinic-assistant.vercel.app |
 | **Demo video** | `https://drive.google.com/YOUR-VIDEO-LINK` _(replace with the Google Drive link, "Anyone with the link")_ |
 | **Repository** | https://github.com/sumyiabutt/shifacare-clinic-assistant |
 | **Team name** | `TEAM NAME` _(replace)_ |
@@ -99,7 +99,7 @@ Key files:
 | `src/app/api/*` | `login`, `logout`, `chat` (NDJSON stream), `confirm`, `cancel`, `my-appointments`, `reception`, `reception/reset`. |
 | `src/components/*` | `LoginForm`, `TopBar`, `PatientApp`, `ProposalCardView`, `ReceptionApp`. |
 | `scripts/seed.ts` | `npm run seed` / `npm run seed:reset`. |
-| `scripts/test-logic.ts` | `npm run test:logic` — 23 pure-logic checks (no DB, no AI). |
+| `scripts/test-logic.ts` | `npm run test:logic` — 25 pure-logic checks (no DB, no AI). |
 
 ### Database tables
 
