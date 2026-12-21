@@ -23,6 +23,7 @@ import {
   validateSlot,
   type DoctorRow,
 } from '../src/lib/scheduling';
+import { findTime, parseRequest } from '../src/lib/localAssistant';
 import {
   detectLang,
   emergencyReply,
@@ -221,6 +222,38 @@ check('medical advice detection (no diagnosis, medicine names or doses)', () => 
   assert.equal(isMedicalAdviceRequest('parson busy hoon, Friday kar do'), false);
   assert.match(medicalAdviceReply('en'), /can't give a medical diagnosis/);
   assert.match(medicalAdviceReply('ur'), /diagnosis/);
+});
+
+console.log('Built-in fallback assistant parsing (used when AI providers are down)');
+check('demo prompts: day and time are understood', () => {
+  assert.deepEqual(parseRequest('Move my appointment to Friday, same time'), {
+    dates: ['2026-12-18'],
+    dateStr: '2026-12-18',
+    timeStr: null,
+    sameTime: true,
+  });
+  assert.equal(parseRequest('Book me with the dentist on Wednesday at 4 PM').dateStr, '2026-12-16');
+  assert.equal(parseRequest('Book me with the dentist on Wednesday at 4 PM').timeStr, '16:00');
+  assert.equal(parseRequest('Book Dr. Nadia on Saturday at 11').dateStr, '2026-12-19');
+  assert.equal(parseRequest('Book Dr. Nadia on Saturday at 11').timeStr, '11:00');
+  // "parson" is the day mentioned as busy; Friday is the day to move to
+  assert.deepEqual(parseRequest('Parson busy hoon, Friday kar do').dates, ['2026-12-17', '2026-12-18']);
+  assert.equal(parseRequest('Parson busy hoon, Friday kar do').dateStr, '2026-12-18');
+  assert.equal(parseRequest('What appointments do I have?').dateStr, null);
+});
+check('relative days, Urdu and explicit dates/times', () => {
+  assert.equal(parseRequest('Is Dr. Kashif free tomorrow?').dateStr, '2026-12-16');
+  assert.equal(parseRequest('dentist ke free slots kal').dateStr, '2026-12-16');
+  assert.deepEqual(parseRequest('Book Dr. Amna on 21 December at 11:30'), {
+    dates: ['2026-12-21'],
+    dateStr: '2026-12-21',
+    timeStr: '11:30',
+    sameTime: false,
+  });
+  assert.equal(findTime('shaam 4 baje Dr Kashif ke saath'), '16:00');
+  assert.equal(findTime('at 4'), '16:00');
+  assert.equal(findTime('11:30 is fine'), '11:30');
+  assert.equal(findTime('Book Dr. Nadia on 18 December at 11'), '11:00');
 });
 
 console.log(`\nAll ${passed} logic checks passed.`);

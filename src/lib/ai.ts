@@ -13,6 +13,7 @@ import type { Lang } from './lang';
 import { resolveDoctor, listDoctors } from './availability';
 import type { ProposalCard, ToolResult } from './proposals';
 import { lastSlotTime, workingDaysLabel } from './scheduling';
+import { runLocalAssistant } from './localAssistant';
 import { AI_TOOLS, executeTool } from './tools';
 import { coerceDateStr, formatFullDate, formatShortDate } from './time';
 
@@ -256,6 +257,23 @@ export interface AssistantResult {
  *   which saves AI quota. Otherwise the model writes the final answer.
  */
 export async function runAssistant(params: {
+  user: SessionUser;
+  history: { role: 'user' | 'assistant'; content: string }[];
+  lang: Lang;
+  onStatus: (text: string) => void | Promise<void>;
+}): Promise<AssistantResult> {
+  try {
+    return await runAiAssistant(params);
+  } catch (err) {
+    // No provider configured, or every provider failed/timed out. The built-in assistant
+    // understands the common booking requests and uses the same backend tools, so the
+    // chat keeps working without an AI key.
+    console.error('[ai] AI provider unavailable — using built-in assistant:', err instanceof Error ? err.message : err);
+    return await runLocalAssistant(params);
+  }
+}
+
+async function runAiAssistant(params: {
   user: SessionUser;
   history: { role: 'user' | 'assistant'; content: string }[];
   lang: Lang;
