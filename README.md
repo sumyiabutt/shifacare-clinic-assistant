@@ -340,6 +340,8 @@ sharing, and make sure Vercel Deployment Protection is off.
 
 **Team VITALORA** — BS Computer Science, Lahore, Pakistan.
 
+**Members:** Warda Khan
+
 Source: [github.com/sumyiabutt/shifacare-clinic-assistant](https://github.com/sumyiabutt/shifacare-clinic-assistant)
 
 ## Demo data and limits
